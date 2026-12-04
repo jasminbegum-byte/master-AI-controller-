@@ -1,0 +1,249 @@
+{
+  "entities": {
+    "StudioProject": {
+      "title": "StudioProject",
+      "description": "Master AI Studio production project with script, animation plan, editing notes, and pipeline state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "prompt": { "type": "string" },
+        "language": { "type": "string", "enum": ["bn", "en"] },
+        "visualStyle": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["IDLE", "QUEUED", "RUNNING", "WAITING_CONNECTION", "WAITING_APPROVAL", "COMPLETED", "FAILED"]
+        },
+        "storySummary": { "type": "string" },
+        "scriptText": { "type": "string" },
+        "animationPlan": { "type": "string" },
+        "editingHandoffFormat": { "type": "string" },
+        "editingNotes": { "type": "string" },
+        "thumbnailConcept": { "type": "string" },
+        "productionReport": { "type": "string" },
+        "currentStepIndex": { "type": "integer" },
+        "pipelineStepStatuses": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "prompt",
+        "language",
+        "visualStyle",
+        "status",
+        "storySummary",
+        "scriptText",
+        "animationPlan",
+        "editingHandoffFormat",
+        "editingNotes",
+        "thumbnailConcept",
+        "productionReport",
+        "currentStepIndex",
+        "pipelineStepStatuses",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudioScene": {
+      "title": "StudioScene",
+      "description": "Individual scene within a StudioProject with narration, dialogue, prompts, and media references.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "sceneNumber": { "type": "integer" },
+        "title": { "type": "string" },
+        "narration": { "type": "string" },
+        "dialogue": { "type": "string" },
+        "visualDescription": { "type": "string" },
+        "animationNotes": { "type": "string" },
+        "videoPrompt": { "type": "string" },
+        "flowPrompt": { "type": "string" },
+        "durationSeconds": { "type": "integer" },
+        "transition": { "type": "string" },
+        "captionText": { "type": "string" },
+        "voiceStatus": {
+          "type": "string",
+          "enum": ["IDLE", "QUEUED", "RUNNING", "WAITING_CONNECTION", "WAITING_APPROVAL", "COMPLETED", "FAILED"]
+        },
+        "videoStatus": {
+          "type": "string",
+          "enum": ["IDLE", "QUEUED", "RUNNING", "WAITING_CONNECTION", "WAITING_APPROVAL", "COMPLETED", "FAILED"]
+        },
+        "localAudioPath": { "type": "string" },
+        "localImagePath": { "type": "string" },
+        "localVideoPath": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "projectId",
+        "sceneNumber",
+        "title",
+        "narration",
+        "dialogue",
+        "visualDescription",
+        "animationNotes",
+        "videoPrompt",
+        "flowPrompt",
+        "durationSeconds",
+        "transition",
+        "captionText",
+        "voiceStatus",
+        "videoStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudioCharacter": {
+      "title": "StudioCharacter",
+      "description": "Reusable character profile with appearance prompt and reference image path.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "personality": { "type": "string" },
+        "appearancePrompt": { "type": "string" },
+        "voiceStyle": { "type": "string" },
+        "localImagePath": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "name",
+        "role",
+        "personality",
+        "appearancePrompt",
+        "voiceStyle",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudioAsset": {
+      "title": "StudioAsset",
+      "description": "Generated or imported asset entry in the user's persistent asset library.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "assetType": { "type": "string", "enum": ["IMAGE", "AUDIO", "VIDEO", "THUMBNAIL", "EXPORT"] },
+        "title": { "type": "string" },
+        "promptOrSource": { "type": "string" },
+        "providerName": { "type": "string" },
+        "localFilePath": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "aspectRatio": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "projectId",
+        "assetType",
+        "title",
+        "promptOrSource",
+        "providerName",
+        "localFilePath",
+        "mimeType",
+        "aspectRatio",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AgentTaskRecord": {
+      "title": "AgentTaskRecord",
+      "description": "Task assigned by the Master AI Controller to a specialized AI agent.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "agentId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["IDLE", "QUEUED", "RUNNING", "WAITING_CONNECTION", "WAITING_APPROVAL", "COMPLETED", "FAILED"]
+        },
+        "requiresApproval": { "type": "boolean" },
+        "approved": { "type": "boolean" },
+        "retryCount": { "type": "integer" },
+        "outputSummary": { "type": "string" },
+        "errorMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "projectId",
+        "agentId",
+        "title",
+        "description",
+        "status",
+        "requiresApproval",
+        "approved",
+        "retryCount",
+        "outputSummary",
+        "errorMessage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessageRecord": {
+      "title": "ChatMessageRecord",
+      "description": "Persisted conversational turn between user, Master AI Controller, and agents.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "CONTROLLER", "AGENT"] },
+        "senderLabel": { "type": "string" },
+        "text": { "type": "string" },
+        "language": { "type": "string", "enum": ["bn", "en"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "projectId",
+        "role",
+        "senderLabel",
+        "text",
+        "language",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/StudioProject" },
+      "description": "User-owned production projects"
+    },
+    "/users/{userId}/projects/{projectId}/scenes/{sceneId}": {
+      "schema": { "$ref": "#/entities/StudioScene" },
+      "description": "Scenes belonging to a specific user project"
+    },
+    "/users/{userId}/characters/{characterId}": {
+      "schema": { "$ref": "#/entities/StudioCharacter" },
+      "description": "User's reusable character library"
+    },
+    "/users/{userId}/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/StudioAsset" },
+      "description": "User's persistent image, audio, video, thumbnail, and export library"
+    },
+    "/users/{userId}/agentTasks/{taskId}": {
+      "schema": { "$ref": "#/entities/AgentTaskRecord" },
+      "description": "Orchestrated AI agent tasks and their real execution statuses"
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessageRecord" },
+      "description": "Persistent AI conversation history"
+    }
+  }
+}

@@ -1,0 +1,295 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStatus(status) {
+      return status in ['IDLE', 'QUEUED', 'RUNNING', 'WAITING_CONNECTION', 'WAITING_APPROVAL', 'COMPLETED', 'FAILED'];
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['bn', 'en'];
+    }
+
+    function isValidProject(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.prompt is string && data.prompt.size() <= 4000 &&
+             data.language is string && isValidLanguage(data.language) &&
+             data.visualStyle is string && data.visualStyle.size() >= 1 && data.visualStyle.size() <= 40 &&
+             data.status is string && isValidStatus(data.status) &&
+             data.storySummary is string && data.storySummary.size() <= 30000 &&
+             data.scriptText is string && data.scriptText.size() <= 60000 &&
+             data.animationPlan is string && data.animationPlan.size() <= 20000 &&
+             data.editingHandoffFormat is string && data.editingHandoffFormat.size() <= 40 &&
+             data.editingNotes is string && data.editingNotes.size() <= 20000 &&
+             data.thumbnailConcept is string && data.thumbnailConcept.size() <= 10000 &&
+             data.productionReport is string && data.productionReport.size() <= 20000 &&
+             data.currentStepIndex is int && data.currentStepIndex >= 0 && data.currentStepIndex <= 20 &&
+             data.pipelineStepStatuses is list && data.pipelineStepStatuses.size() <= 14 &&
+             (data.pipelineStepStatuses.size() == 0 || data.pipelineStepStatuses[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidScene(data, userId, projectId) {
+      return data.userId is string && data.userId == userId &&
+             data.projectId is string && data.projectId == projectId &&
+             data.sceneNumber is int && data.sceneNumber >= 1 && data.sceneNumber <= 200 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+             data.narration is string && data.narration.size() <= 5000 &&
+             data.dialogue is string && data.dialogue.size() <= 5000 &&
+             data.visualDescription is string && data.visualDescription.size() <= 5000 &&
+             data.animationNotes is string && data.animationNotes.size() <= 5000 &&
+             data.videoPrompt is string && data.videoPrompt.size() <= 5000 &&
+             data.flowPrompt is string && data.flowPrompt.size() <= 5000 &&
+             data.durationSeconds is int && data.durationSeconds >= 1 && data.durationSeconds <= 600 &&
+             data.transition is string && data.transition.size() <= 60 &&
+             data.captionText is string && data.captionText.size() <= 1000 &&
+             data.voiceStatus is string && isValidStatus(data.voiceStatus) &&
+             data.videoStatus is string && isValidStatus(data.videoStatus) &&
+             (!('localAudioPath' in data) || (data.localAudioPath is string && data.localAudioPath.size() <= 500)) &&
+             (!('localImagePath' in data) || (data.localImagePath is string && data.localImagePath.size() <= 500)) &&
+             (!('localVideoPath' in data) || (data.localVideoPath is string && data.localVideoPath.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCharacter(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             (!('projectId' in data) || (data.projectId is string && data.projectId.size() <= 128)) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.role is string && data.role.size() <= 100 &&
+             data.personality is string && data.personality.size() <= 2000 &&
+             data.appearancePrompt is string && data.appearancePrompt.size() <= 3000 &&
+             data.voiceStyle is string && data.voiceStyle.size() <= 200 &&
+             (!('localImagePath' in data) || (data.localImagePath is string && data.localImagePath.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAsset(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.projectId is string && data.projectId.size() <= 128 &&
+             data.assetType in ['IMAGE', 'AUDIO', 'VIDEO', 'THUMBNAIL', 'EXPORT'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+             data.promptOrSource is string && data.promptOrSource.size() <= 3000 &&
+             data.providerName is string && data.providerName.size() <= 100 &&
+             data.localFilePath is string && data.localFilePath.size() <= 500 &&
+             data.mimeType is string && data.mimeType.size() <= 100 &&
+             data.aspectRatio is string && data.aspectRatio.size() <= 20 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAgentTask(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.projectId is string && data.projectId.size() <= 128 &&
+             data.agentId is string && data.agentId.size() >= 1 && data.agentId.size() <= 50 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.description is string && data.description.size() <= 2000 &&
+             data.status is string && isValidStatus(data.status) &&
+             data.requiresApproval is bool &&
+             data.approved is bool &&
+             data.retryCount is int && data.retryCount >= 0 && data.retryCount <= 20 &&
+             data.outputSummary is string && data.outputSummary.size() <= 10000 &&
+             data.errorMessage is string && data.errorMessage.size() <= 2000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.projectId is string && data.projectId.size() <= 128 &&
+             data.role in ['USER', 'CONTROLLER', 'AGENT'] &&
+             data.senderLabel is string && data.senderLabel.size() >= 1 && data.senderLabel.size() <= 80 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 20000 &&
+             data.language is string && isValidLanguage(data.language) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(projectId);
+      allow create: if isOwner(userId) && isValidId(projectId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'prompt', 'language', 'visualStyle', 'status',
+                         'storySummary', 'scriptText', 'animationPlan', 'editingHandoffFormat',
+                         'editingNotes', 'thumbnailConcept', 'productionReport',
+                         'currentStepIndex', 'pipelineStepStatuses', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'prompt', 'language', 'visualStyle', 'status',
+                         'storySummary', 'scriptText', 'animationPlan', 'editingHandoffFormat',
+                         'editingNotes', 'thumbnailConcept', 'productionReport',
+                         'currentStepIndex', 'pipelineStepStatuses', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidProject(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(projectId) &&
+                       isValidProject(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'prompt', 'language', 'visualStyle', 'status',
+                         'storySummary', 'scriptText', 'animationPlan', 'editingHandoffFormat',
+                         'editingNotes', 'thumbnailConcept', 'productionReport',
+                         'currentStepIndex', 'pipelineStepStatuses', 'updatedAt'
+                       ]);
+
+      match /scenes/{sceneId} {
+        allow list: if isOwner(userId) && isValidId(projectId);
+        allow get, delete: if isOwner(userId) && isValidId(projectId) && isValidId(sceneId);
+        allow create: if isOwner(userId) && isValidId(projectId) && isValidId(sceneId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'projectId', 'sceneNumber', 'title', 'narration', 'dialogue',
+                           'visualDescription', 'animationNotes', 'videoPrompt', 'flowPrompt',
+                           'durationSeconds', 'transition', 'captionText', 'voiceStatus',
+                           'videoStatus', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'projectId', 'sceneNumber', 'title', 'narration', 'dialogue',
+                           'visualDescription', 'animationNotes', 'videoPrompt', 'flowPrompt',
+                           'durationSeconds', 'transition', 'captionText', 'voiceStatus',
+                           'videoStatus', 'localAudioPath', 'localImagePath', 'localVideoPath',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidScene(incoming(), userId, projectId) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/projects/$(projectId));
+        allow update: if isOwner(userId) && isValidId(projectId) && isValidId(sceneId) &&
+                         isValidScene(incoming(), userId, projectId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().projectId == existing().projectId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'sceneNumber', 'title', 'narration', 'dialogue',
+                           'visualDescription', 'animationNotes', 'videoPrompt', 'flowPrompt',
+                           'durationSeconds', 'transition', 'captionText', 'voiceStatus',
+                           'videoStatus', 'localAudioPath', 'localImagePath', 'localVideoPath',
+                           'updatedAt'
+                         ]);
+      }
+    }
+
+    match /users/{userId}/characters/{characterId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(characterId);
+      allow create: if isOwner(userId) && isValidId(characterId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'role', 'personality',
+                         'appearancePrompt', 'voiceStyle', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'projectId', 'name', 'role', 'personality',
+                         'appearancePrompt', 'voiceStyle', 'localImagePath',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCharacter(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(characterId) &&
+                       isValidCharacter(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'projectId', 'name', 'role', 'personality',
+                         'appearancePrompt', 'voiceStyle', 'localImagePath', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/assets/{assetId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(assetId);
+      allow create: if isOwner(userId) && isValidId(assetId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'projectId', 'assetType', 'title', 'promptOrSource',
+                         'providerName', 'localFilePath', 'mimeType', 'aspectRatio',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'projectId', 'assetType', 'title', 'promptOrSource',
+                         'providerName', 'localFilePath', 'mimeType', 'aspectRatio',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidAsset(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(assetId) &&
+                       isValidAsset(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'projectId', 'assetType', 'title', 'promptOrSource',
+                         'providerName', 'localFilePath', 'mimeType', 'aspectRatio', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/agentTasks/{taskId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(taskId);
+      allow create: if isOwner(userId) && isValidId(taskId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'projectId', 'agentId', 'title', 'description',
+                         'status', 'requiresApproval', 'approved', 'retryCount',
+                         'outputSummary', 'errorMessage', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'projectId', 'agentId', 'title', 'description',
+                         'status', 'requiresApproval', 'approved', 'retryCount',
+                         'outputSummary', 'errorMessage', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidAgentTask(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(taskId) &&
+                       isValidAgentTask(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'projectId', 'agentId', 'title', 'description',
+                         'status', 'requiresApproval', 'approved', 'retryCount',
+                         'outputSummary', 'errorMessage', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/chatMessages/{messageId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(messageId);
+      allow create: if isOwner(userId) && isValidId(messageId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'projectId', 'role', 'senderLabel',
+                         'text', 'language', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'projectId', 'role', 'senderLabel',
+                         'text', 'language', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidChatMessage(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(messageId) &&
+                       isValidChatMessage(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'text', 'updatedAt'
+                       ]);
+    }
+  }
+}
